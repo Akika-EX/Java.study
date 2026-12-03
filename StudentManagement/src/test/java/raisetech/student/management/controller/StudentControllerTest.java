@@ -180,4 +180,17 @@ class StudentControllerTest {
     assertThat(violations).extracting("message")
         .containsOnly("Please enter a course name of 100 characters or fewer.");
   }
+
+  private static Student createStudent() {
+    Student student = new Student();
+    student.setStudentId("1");
+    student.setFullName("Tesuto Taro");
+    student.setFurigana("Tesuto Taro");
+    student.setNickname("Testuto");
+    student.setEmailAddress("test@example.com");
+    student.setCityAddress("Tokyo");
+    student.setGender("male");
+    student.setDeleted(false);
+    return student;
+  }
 }
