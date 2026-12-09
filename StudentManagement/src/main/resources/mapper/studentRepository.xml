@@ -94,4 +94,27 @@
     WHERE courseId = #{courseId}
   </update>
 
+  <!-- コース申し込み状況の全件検索 -->
+  <select id="searchCourseStatusList" resultType="raisetech.student.management.data.CourseStatus">
+    SELECT * FROM course_application_statuses
+  </select>
+
+  <!-- コースIDに紐づくコース申し込み状況の検索 -->
+  <select id="searchCourseStatus" resultType="raisetech.student.management.data.CourseStatus">
+    SELECT * FROM course_application_statuses WHERE courseId = #{courseId}
+  </select>
+
+  <!-- コース申し込み状況の新規登録（statusIdの自動採番） -->
+  <insert id="registerCourseStatus" useGeneratedKeys="true" keyProperty="statusId">
+    INSERT INTO course_application_statuses (courseId, status)
+    VALUES (#{courseId}, #{status})
+  </insert>
+
+  <!-- コース申し込み状況の更新 -->
+  <update id="updateCourseStatus">
+    UPDATE course_application_statuses
+    SET status = #{status}
+    WHERE courseId = #{courseId}
+  </update>
+
 </mapper>

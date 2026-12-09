@@ -2,6 +2,7 @@ package raisetech.student.management.repository;
 
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
+import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
 
@@ -42,14 +43,14 @@ public interface StudentRepository {
   List<StudentCourse> searchStudentCourseList(String studentId);
 
   /**
-   * 受講生を新規登録します。IDに関しては自動採番を行う。
+   * 受講生を新規登録します。IDに関しては自動採番を行います。
    *
    * @param student　受講生
    */
   void registerStudent(Student student);
 
   /**
-   * 受講生コース情報を新規登録します。IDに関しては自動採番を行う。
+   * 受講生コース情報を新規登録します。IDに関しては自動採番を行います。
    *
    * @param studentCourse　受講生コース情報
    */
@@ -67,5 +68,31 @@ public interface StudentRepository {
    * @param studentCourse　受講生コース情報
    */
   void updateStudentCourse(StudentCourse studentCourse);
+
+  /**
+   * コース申し込み状況の全件検索を行います。
+   * @return コース申し込み状況一覧（全件）
+   */
+  List<CourseStatus> searchCourseStatusList();
+
+  /**
+   * コースIDに紐づくコース申し込み状況を検索します。
+   * @param courseId　コースID
+   * @return コース申し込み状況
+   */
+  CourseStatus searchCourseStatus(String courseId);
+
+  /**
+   * コース申し込み状況の登録を行います。IDは自動採番を行います。
+   * @param courseStatus　コース申し込み状況
+   */
+  void registerCourseStatus(CourseStatus courseStatus);
+
+  /**
+   * コース申し込み状況のステータス更新を行います。
+   * @param courseStatus　コース申し込み状況
+   */
+  void updateCourseStatus(CourseStatus courseStatus);
+
 }
 

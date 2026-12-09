@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.validation.ConstraintViolation;
@@ -20,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
 import raisetech.student.management.domain.StudentDetail;
@@ -46,42 +48,57 @@ class StudentControllerTest {
   }
 
   @Test
-  void 受講生詳細検索が実行できてIDに紐づく受講生情報が取得できること() throws Exception {
-    Student student = new Student();
-    student.setStudentId("1");
-    student.setFullName("Tesuto Taro");
-    student.setFurigana("Tesuto Taro");
-    student.setNickname("Testuto");
-    student.setEmailAddress("test@example.com");
-    student.setCityAddress("Tokyo");
-    student.setGender("male");
+  void 受講生詳細検索が実行できてIDに紐づく受講生情報_コース情報_申し込み状況が取得できること()
+      throws Exception {
+    Student student = createStudent();
+
+    CourseStatus courseStatus = new CourseStatus();
+    courseStatus.setStatusId("10");
+    courseStatus.setCourseId("100");
+    courseStatus.setStatus("IN_PROGRESS");
+
+    StudentCourse studentCourse = new StudentCourse();
+    studentCourse.setCourseId("100");
+    studentCourse.setStudentId("1");
+    studentCourse.setCourseName("Java course");
+    studentCourse.setCourseStatus(courseStatus);
 
     StudentDetail studentDetail = new StudentDetail();
     studentDetail.setStudent(student);
-    studentDetail.setStudentCourseList(List.of());
+    studentDetail.setStudentCourseList(List.of(studentCourse));
 
     when(service.searchStudent("1")).thenReturn(studentDetail);
 
     mockMvc.perform(MockMvcRequestBuilders.get("/student/1"))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.student.studentId").value("1"))
+        .andExpect(jsonPath("$.studentCourseList[0].courseName").value("Java course"))
+        .andExpect(jsonPath("$.studentCourseList[0].courseStatus.status").value("IN_PROGRESS"));
 
     verify(service, times(1)).searchStudent("1");
   }
 
   @Test
-  void 受講生詳細の登録が実行できて空の受講生詳細データが返ってくること() throws Exception {
+  void 受講生詳細の登録が実行できて受講生詳細データが返ってくること() throws Exception {
     String requestJson = """
-        {"student":
         {
-         "studentId": "1",
-         "fullName": "Tesuto Taro",
-         "furigana": "Tesuto Taro",
-         "emailAddress": "test@example.com",
-         "cityAddress": "Tokyo",
-         "gender": "male"
-         },
-         "studentCourseList": []
-         }
+            "student": {
+               "studentId": "1",
+               "fullName": "Tesuto Taro",
+               "furigana": "Tesuto Taro",
+               "emailAddress": "test@example.com",
+               "cityAddress": "Tokyo",
+               "gender": "male"
+               },
+            "studentCourseList": [
+              {
+               "courseName": "Java course",
+               "courseStatus": {
+               "status": "PROVISIONAL"
+                }
+              }
+            ]
+        }
         """;
 
     mockMvc.perform(MockMvcRequestBuilders.post("/registerStudent")
@@ -95,17 +112,28 @@ class StudentControllerTest {
   @Test
   void 受講生詳細の更新ができて更新が成功したとメッセージが返ってくること() throws Exception {
     String requestJson = """
-        {"student":
         {
-         "studentId": "1",
-         "fullName": "Tesuto Taro",
-         "furigana": "Tesuto Taro",
-         "emailAddress": "test@example.com",
-         "cityAddress": "Tokyo",
-         "gender": "male"
-         },
-         "studentCourseList": []
-         }
+                  "student": {
+                    "studentId": "1",
+                    "fullName": "Tesuto Taro",
+                    "furigana": "Tesuto Taro",
+                    "emailAddress": "test@example.com",
+                    "cityAddress": "Tokyo",
+                    "gender": "male"
+                  },
+                  "studentCourseList": [
+                    {
+                      "courseId": "100",
+                      "studentId": "1",
+                      "courseName": "Java course",
+                      "courseStatus": {
+                        "statusId": "10",
+                        "courseId": "100",
+                        "status": "COMPLETED"
+                      }
+                    }
+                  ]
+                }
         """;
 
     mockMvc.perform(MockMvcRequestBuilders.put("/updateStudent")
@@ -179,6 +207,57 @@ class StudentControllerTest {
 
     assertThat(violations).extracting("message")
         .containsOnly("Please enter a course name of 100 characters or fewer.");
+  }
+
+  @Test
+  void コース申し込み状況に適切な値を入力したときに入力チェックに異常が発生しないこと() {
+    CourseStatus courseStatus = new CourseStatus();
+    courseStatus.setStatus("PROVISIONAL");
+
+    Set<ConstraintViolation<CourseStatus>> violations = validator.validate(courseStatus);
+    assertThat(violations.size()).isEqualTo(0);
+  }
+
+  @Test
+  void コース申し込み状況に不正なステータスを入力したときに入力チェックに掛かること() {
+    CourseStatus courseStatus = new CourseStatus();
+    courseStatus.setStatus("INVALID_STATUS");
+
+    Set<ConstraintViolation<CourseStatus>> violations = validator.validate(courseStatus);
+    assertThat(violations).extracting("message")
+        .containsOnly("Status must be PROVISIONAL, CONFIRMED, IN_PROGRESS, or COMPLETED.");
+  }
+
+  @Test
+  void 受講生詳細登録で申し込み状況に不正なステータスを指定したとき400エラーが返ること()
+      throws Exception {
+    String requestJson = """
+        {
+          "student": {
+            "studentId": "1",
+            "fullName": "Tesuto Taro",
+            "furigana": "Tesuto Taro",
+            "emailAddress": "test@example.com",
+            "cityAddress": "Tokyo",
+            "gender": "male"
+          },
+          "studentCourseList": [
+            {
+              "courseName": "Java course",
+              "courseStatus": {
+                "status": "INVALID_STATUS"
+              }
+            }
+          ]
+        }
+        """;
+
+    mockMvc.perform(MockMvcRequestBuilders.post("/registerStudent")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(requestJson))
+        .andExpect(status().isBadRequest());
+
+    verify(service, times(0)).registerStudent(any());
   }
 
   private static Student createStudent() {

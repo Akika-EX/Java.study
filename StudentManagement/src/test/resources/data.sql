@@ -10,3 +10,10 @@ VALUES
     (2,'2026-10-01', NULL, 'AWS Cloud Practice Course'),
     (3,'2026-05-15', '2026-11-15', 'Frontend Development Course'),
     (4,'2026-01-10', '2026-06-30', 'Python Data Analysis Course');
+
+INSERT INTO course_application_statuses (courseId, status)
+VALUES
+    (1, 'COMPLETED'),
+    (2, 'IN_PROGRESS'),
+    (3, 'CONFIRMED'),
+    (4, 'PROVISIONAL');
