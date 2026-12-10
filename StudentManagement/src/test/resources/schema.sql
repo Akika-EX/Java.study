@@ -18,3 +18,9 @@ CREATE TABLE IF NOT EXISTS students_courses (
     completionDate DATE,
     courseName VARCHAR(100) NOT NULL
     );
+
+CREATE TABLE IF NOT EXISTS course_application_statuses (
+    statusId INT AUTO_INCREMENT PRIMARY KEY,
+    courseId INT NOT NULL UNIQUE,
+    status VARCHAR(20) NOT NULL
+    );

@@ -1,6 +1,7 @@
 package raisetech.student.management.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import raisetech.student.management.controller.converter.StudentConverter;
+import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
 import raisetech.student.management.domain.StudentDetail;
@@ -50,6 +52,7 @@ class StudentServiceTest {
     //Arrange
     List<Student> studentList = new ArrayList<>();
     List<StudentCourse> studentCourseList = new ArrayList<>();
+    List<CourseStatus> courseStatusList = new ArrayList<>();
 
     when(repository.search()).thenReturn(studentList);
     when(repository.searchStudentsCoursesList()).thenReturn(studentCourseList);
@@ -60,7 +63,9 @@ class StudentServiceTest {
     //Assert/Verify
     verify(repository, times(1)).search();
     verify(repository, times(1)).searchStudentsCoursesList();
-    verify(converter, times(1)).convertStudentDetails(studentList, studentCourseList);
+    verify(repository, times(1)).searchCourseStatusList();
+    verify(converter, times(1)).convertStudentDetails(studentList, studentCourseList,
+        courseStatusList);
   }
 
   /**
@@ -143,68 +148,178 @@ class StudentServiceTest {
         studentCourse.getCompletionDate().getYear());
   }
 
-    /**
-     * 受講生詳細の登録に失敗したとき、コース情報の登録が行われないことのテストです。
-     */
-    @Test
-    void 受講生詳細の登録_登録に失敗したときコース情報の登録が行われないことのテスト () {
-      //Arrange
-      Student student = new Student();
-      student.setStudentId("1");
-      StudentCourse studentCourse = new StudentCourse();
-      StudentDetail studentDetail = new StudentDetail(student, List.of(studentCourse));
-      doThrow(new RuntimeException("Error")).when(repository).registerStudent(student);
+  /**
+   * 受講生詳細の登録に失敗したとき、コース情報の登録が行われないことのテストです。
+   */
+  @Test
+  void 受講生詳細の登録_登録に失敗したときコース情報の登録が行われないことのテスト() {
+    //Arrange
+    Student student = new Student();
+    student.setStudentId("1");
+    StudentCourse studentCourse = new StudentCourse();
+    StudentDetail studentDetail = new StudentDetail(student, List.of(studentCourse));
+    doThrow(new RuntimeException("Error")).when(repository).registerStudent(student);
 
-      //Act
-      assertThrows(RuntimeException.class, () -> {
-        sut.registerStudent(studentDetail);
-      });
-
-      //Verify
-      verify(repository, times(1)).registerStudent(student);
-      verify(repository, never()).registerStudentCourse(studentCourse);
-    }
-
-    /**
-     * 受講生詳細の登録時、コース情報が空欄のときにはコース登録が行われないことのテストです。
-     */
-    @Test
-    void 受講生詳細の登録_コース情報が空欄だったときコース登録が行われないこと () {
-      //Arrange
-      Student student = new Student();
-      student.setStudentId("1");
-      StudentDetail studentDetail = new StudentDetail(student, new ArrayList<>());
-
-      //Act
+    //Act
+    assertThrows(RuntimeException.class, () -> {
       sut.registerStudent(studentDetail);
+    });
 
-      //Assert/Verify
-      verify(repository, times(1)).registerStudent(student);
-      verify(repository, never()).registerStudentCourse(any());
-    }
-
-    /**
-     * 受講生詳細の更新のテストです。
-     */
-    @Test
-    void 受講生詳細の更新_受講生詳細情報と受講生コース情報の更新処理が行われること () {
-      //Arrange
-      Student student = new Student();
-      student.setStudentId("1");
-
-      StudentCourse studentCourse1 = new StudentCourse();
-      StudentCourse studentCourse2 = new StudentCourse();
-      List<StudentCourse> studentCourseList = List.of(studentCourse1, studentCourse2);
-
-      StudentDetail studentDetail = new StudentDetail(student, studentCourseList);
-
-      //Act
-      sut.updateStudent(studentDetail);
-
-      //Assert/Verify
-      verify(repository, times(1)).updateStudent(student);
-      verify(repository, times(1)).updateStudentCourse(studentCourse1);
-      verify(repository, times(1)).updateStudentCourse(studentCourse2);
-    }
+    //Verify
+    verify(repository, times(1)).registerStudent(student);
+    verify(repository, never()).registerStudentCourse(studentCourse);
   }
+
+  /**
+   * 受講生詳細の登録時、コース情報が空欄のときにはコース登録が行われないことのテストです。
+   */
+  @Test
+  void 受講生詳細の登録_コース情報が空欄だったときコース登録が行われないこと() {
+    //Arrange
+    Student student = new Student();
+    student.setStudentId("1");
+    StudentDetail studentDetail = new StudentDetail(student, new ArrayList<>());
+
+    //Act
+    sut.registerStudent(studentDetail);
+
+    //Assert/Verify
+    verify(repository, times(1)).registerStudent(student);
+    verify(repository, never()).registerStudentCourse(any());
+  }
+
+  /**
+   * 受講生詳細の更新のテストです。
+   */
+  @Test
+  void 受講生詳細の更新_受講生詳細情報と受講生コース情報の更新処理が行われること() {
+    //Arrange
+    Student student = new Student();
+    student.setStudentId("1");
+
+    StudentCourse studentCourse1 = new StudentCourse();
+    StudentCourse studentCourse2 = new StudentCourse();
+    List<StudentCourse> studentCourseList = List.of(studentCourse1, studentCourse2);
+
+    StudentDetail studentDetail = new StudentDetail(student, studentCourseList);
+
+    //Act
+    sut.updateStudent(studentDetail);
+
+    //Assert/Verify
+    verify(repository, times(1)).updateStudent(student);
+    verify(repository, times(1)).updateStudentCourse(studentCourse1);
+    verify(repository, times(1)).updateStudentCourse(studentCourse2);
+  }
+
+  @Test
+  void 受講生詳細の検索_受講生情報_受講生コース情報_申し込み状況が取得できること() {
+    //Arrange
+    String studentId = "999";
+    Student student = new Student();
+    student.setStudentId(studentId);
+
+    StudentCourse studentCourse = new StudentCourse();
+    studentCourse.setCourseId("1");
+    studentCourse.setStudentId(studentId);
+    List<StudentCourse> studentCourseList = List.of(studentCourse);
+
+    CourseStatus courseStatus = new CourseStatus();
+    courseStatus.setStatusId("1");
+    courseStatus.setCourseId("1");
+    courseStatus.setStatus("IN_PROGRESS");
+
+    when(repository.searchStudent(studentId)).thenReturn(student);
+    when(repository.searchStudentCourseList(studentId)).thenReturn(studentCourseList);
+    when(repository.searchCourseStatus("1")).thenReturn(courseStatus);
+
+    //Act
+    StudentDetail actual = sut.searchStudent(studentId);
+
+    //Assert/Verify
+    verify(repository, times(1)).searchStudent(studentId);
+    verify(repository, times(1)).searchStudentCourseList(studentId);
+    verify(repository, times(1)).searchCourseStatus("1");
+    assertEquals(student, actual.getStudent());
+    assertEquals(courseStatus, actual.getStudentCourseList().get(0).getCourseStatus());
+  }
+
+  @Test
+  void 受講生詳細の登録_受講生_コース情報_申し込み状況の登録が行えること() {
+    //Arrange
+    Student student = new Student();
+    student.setStudentId("1");
+
+    StudentCourse studentCourse = new StudentCourse();
+    studentCourse.setCourseId("10");
+
+    StudentDetail studentDetail = new StudentDetail(student, List.of(studentCourse));
+
+    //Act
+    StudentDetail actual = sut.registerStudent(studentDetail);
+
+    //Assert/Verify
+    verify(repository, times(1)).registerStudent(student);
+    verify(repository, times(1)).registerStudentCourse(studentCourse);
+    verify(repository, times(1)).registerCourseStatus(any(CourseStatus.class));
+
+    assertNotNull(actual.getStudentCourseList().get(0).getCourseStatus());
+    assertEquals("PROVISIONAL", actual.getStudentCourseList().get(0).getCourseStatus().getStatus());
+  }
+
+  @Test
+  void コース申し込み状況の初期設定_申し込み状況が指定されている場合には指定された値が設定されること() {
+    //Arrange
+    CourseStatus selectedStatus = new CourseStatus();
+    selectedStatus.setStatus("CONFIRMED");
+
+    StudentCourse studentCourse = new StudentCourse();
+    studentCourse.setCourseId("10");
+    studentCourse.setCourseStatus(selectedStatus);
+
+    //Act
+    CourseStatus actual = sut.initCourseStatus(studentCourse);
+
+    //Assert/Verify
+    assertEquals("10", actual.getCourseId());
+    assertEquals("CONFIRMED", actual.getStatus());
+  }
+
+  @Test
+  void コース申し込み状況の初期設定_申し込み状況が未指定の場合は仮申し込みが設定されること() {
+    //Arrange
+    StudentCourse studentCourse = new StudentCourse();
+    studentCourse.setCourseId("10");
+
+    //Act
+    CourseStatus actual = sut.initCourseStatus(studentCourse);
+
+    //Assert/Verify
+    assertEquals("10", actual.getCourseId());
+    assertEquals("PROVISIONAL", actual.getStatus());
+  }
+
+  @Test
+  void 受講生詳細の更新_受講生情報_コース情報_申し込み状況の更新が行えること() {
+    //Arrange
+    Student student = new Student();
+    CourseStatus courseStatus = new CourseStatus();
+    courseStatus.setStatus("COMPLETED");
+
+    StudentCourse studentCourse = new StudentCourse();
+    studentCourse.setCourseId("10");
+    studentCourse.setCourseStatus(courseStatus);
+
+    StudentDetail studentDetail = new StudentDetail(student, List.of(studentCourse));
+
+    //Act
+    sut.updateStudent(studentDetail);
+
+    //Assert/Verify
+    verify(repository, times(1)).updateStudent(student);
+    verify(repository, times(1)).updateStudentCourse(studentCourse);
+    verify(repository, times(1)).updateCourseStatus(courseStatus);
+    assertEquals("10", courseStatus.getCourseId());
+  }
+}
 

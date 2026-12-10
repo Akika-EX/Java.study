@@ -17,7 +17,6 @@ import lombok.Setter;
 public class Student {
 
   //受講生IDは自動採番
-  @NotBlank
   @Pattern( regexp = "^\\d+$", message = "Please enter only numbers.")
   private String studentId;
 

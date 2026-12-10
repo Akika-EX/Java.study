@@ -1,12 +1,15 @@
 package raisetech.student.management.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;
+import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
 
@@ -101,4 +104,42 @@ class StudentRepositoryTest {
     List<StudentCourse> actual = sut.searchStudentCourseList("1");
     assertThat(actual.get(0).getCourseName()).isEqualTo("Update Course");
    }
+
+   @Test
+  void コース申し込み状況の全件検索が行えること() {
+    List<CourseStatus> actual = sut.searchCourseStatusList();
+    assertEquals(4, actual.size());
+   }
+
+  @Test
+  void コースIDに紐づくコース申し込み状況の検索が行えること() {
+    CourseStatus actual = sut.searchCourseStatus("1");
+    assertNotNull(actual);
+    assertEquals("1", actual.getCourseId());
+    assertEquals("COMPLETED", actual.getStatus());
+  }
+
+  @Test
+  void コース申し込み状況の登録が行えること() {
+    CourseStatus courseStatus = new CourseStatus();
+    courseStatus.setCourseId("5");
+    courseStatus.setStatus("PROVISIONAL");
+
+    sut.registerCourseStatus(courseStatus);
+
+    List<CourseStatus> actualList = sut.searchCourseStatusList();
+    assertEquals(5, actualList.size());
+  }
+
+  @Test
+  void コース申し込み状況の更新が行えること() {
+    CourseStatus updateStatus = new CourseStatus();
+    updateStatus.setCourseId("1");
+    updateStatus.setStatus("IN_PROGRESS");
+
+    sut.updateCourseStatus(updateStatus);
+
+    CourseStatus actual = sut.searchCourseStatus("1");
+    assertEquals("IN_PROGRESS", actual.getStatus());
+  }
 }
