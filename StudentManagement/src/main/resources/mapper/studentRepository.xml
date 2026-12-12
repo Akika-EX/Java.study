@@ -117,4 +117,44 @@
     WHERE courseId = #{courseId}
   </update>
 
+  <!-- 複数条件による受講生検索 -->
+  <select id="searchStudentByCriteria"
+    parameterType="raisetech.student.management.domain.StudentSearchCriteria"
+    resultType="raisetech.student.management.data.Student">
+    SELECT DISTINCT s.*
+    FROM students s
+    LEFT JOIN students_courses sc ON s.studentId = sc.studentId
+    LEFT JOIN course_application_statuses cas ON sc.courseId = cas.courseId
+    <where>
+      s.isDeleted = false
+      <if test="fullName != null and fullName != ''">
+        AND s.fullName LIKE CONCAT('%', #{fullName}, '%')
+      </if>
+      <if test="furigana != null and furigana != ''">
+        AND s.furigana LIKE CONCAT('%', #{furigana}, '%')
+      </if>
+      <if test="nickname != null and nickname != ''">
+        AND s.nickname LIKE CONCAT('%', #{nickname}, '%')
+      </if>
+      <if test="cityAddress != null and cityAddress != ''">
+        AND s.cityAddress LIKE CONCAT('%', #{cityAddress}, '%')
+      </if>
+      <if test="minAge != null">
+        AND s.age &gt;= #{minAge}
+      </if>
+      <if test="maxAge != null">
+        AND s.age &lt;= #{maxAge}
+      </if>
+      <if test="gender != null and gender != ''">
+        AND s.gender = #{gender}
+      </if>
+      <if test="courseName != null and courseName != ''">
+        AND sc.courseName LIKE CONCAT('%', #{courseName}, '%')
+      </if>
+      <if test="status != null and status != ''">
+        AND cas.status = #{status}
+      </if>
+    </where>
+  </select>
+
 </mapper>
