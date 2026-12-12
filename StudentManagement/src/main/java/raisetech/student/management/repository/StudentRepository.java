@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
+import raisetech.student.management.domain.StudentSearchCriteria;
 
 /**
  * 受講生テーブルと受講生コース情報テーブルと紐づくRepositoryです。
@@ -93,6 +94,12 @@ public interface StudentRepository {
    * @param courseStatus　コース申し込み状況
    */
   void updateCourseStatus(CourseStatus courseStatus);
+
+  /**
+   * 受講生を、各条件を基に検索します。
+   * @return 条件に合った受講生一覧
+   */
+  List<Student> searchStudentByCriteria(StudentSearchCriteria criteria);
 
 }
 

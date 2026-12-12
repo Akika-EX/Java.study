@@ -15,6 +15,7 @@ import jakarta.validation.Validator;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -25,6 +26,7 @@ import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
 import raisetech.student.management.domain.StudentDetail;
+import raisetech.student.management.domain.StudentSearchCriteria;
 import raisetech.student.management.service.StudentService;
 
 
@@ -271,5 +273,36 @@ class StudentControllerTest {
     student.setGender("male");
     student.setDeleted(false);
     return student;
+  }
+
+  @Test
+  void 複数条件検索が実行できて検索条件がServiceに渡り結果が返ってくること() throws Exception {
+    Student student = createStudent();
+    StudentDetail studentDetail = new StudentDetail();
+    studentDetail.setStudent(student);
+    studentDetail.setStudentCourseList(List.of());
+
+    when(service.searchStudentByCriteria(any(StudentSearchCriteria.class)))
+        .thenReturn(List.of(studentDetail));
+
+    mockMvc.perform(MockMvcRequestBuilders.get("/students/search")
+            .param("fullName", "Tesuto")
+            .param("nickname", "Testuto")
+            .param("minAge", "20")
+            .param("maxAge", "30")
+            .param("status", "IN_PROGRESS"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].student.studentId").value("1"))
+        .andExpect(jsonPath("$[0].student.fullName").value("Tesuto Taro"));
+
+    ArgumentCaptor<StudentSearchCriteria> captor = ArgumentCaptor.forClass(StudentSearchCriteria.class);
+    verify(service, times(1)).searchStudentByCriteria(captor.capture());
+
+    StudentSearchCriteria captured = captor.getValue();
+    assertThat(captured.getFullName()).isEqualTo("Tesuto");
+    assertThat(captured.getNickname()).isEqualTo("Testuto");
+    assertThat(captured.getMinAge()).isEqualTo(20);
+    assertThat(captured.getMaxAge()).isEqualTo(30);
+    assertThat(captured.getStatus()).isEqualTo("IN_PROGRESS");
   }
 }

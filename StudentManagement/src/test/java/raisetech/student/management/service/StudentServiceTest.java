@@ -1,5 +1,6 @@
 package raisetech.student.management.service;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -24,6 +25,7 @@ import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
 import raisetech.student.management.domain.StudentDetail;
+import raisetech.student.management.domain.StudentSearchCriteria;
 import raisetech.student.management.repository.StudentRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -321,5 +323,32 @@ class StudentServiceTest {
     verify(repository, times(1)).updateCourseStatus(courseStatus);
     assertEquals("10", courseStatus.getCourseId());
   }
+
+  @Test
+  void 複数条件検索が実行できて条件に一致する受講生詳細リスト_コース情報_申し込み状況が返ってくること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setFullName("Tesuto");
+    criteria.setStatus("IN_PROGRESS");
+
+    List<Student> studentList = List.of();
+    List<StudentCourse> studentCourseList = List.of();
+    List<CourseStatus> courseStatusList = List.of();
+    List<StudentDetail> expected = List.of();
+
+    when(repository.searchStudentByCriteria(criteria)).thenReturn(studentList);
+    when(repository.searchStudentsCoursesList()).thenReturn(studentCourseList);
+    when(repository.searchCourseStatusList()).thenReturn(courseStatusList);
+    when(converter.convertStudentDetails(studentList, studentCourseList, courseStatusList)).thenReturn(expected);
+
+    List<StudentDetail> actual = sut.searchStudentByCriteria(criteria);
+
+    assertThat(actual).isEqualTo(expected);
+    verify(repository, times(1)).searchStudentByCriteria(criteria);
+    verify(repository, times(1)).searchStudentsCoursesList();
+    verify(repository, times(1)).searchCourseStatusList();
+    verify(converter, times(1)).convertStudentDetails(
+        studentList, studentCourseList, courseStatusList);
+  }
+
 }
 

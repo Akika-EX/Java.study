@@ -10,6 +10,7 @@ import raisetech.student.management.data.CourseStatus;
 import raisetech.student.management.data.Student;
 import raisetech.student.management.data.StudentCourse;
 import raisetech.student.management.domain.StudentDetail;
+import raisetech.student.management.domain.StudentSearchCriteria;
 import raisetech.student.management.repository.StudentRepository;
 
 /**
@@ -123,5 +124,13 @@ public class StudentService {
         repository.updateCourseStatus(courseStatus);
       }
     });
+  }
+
+  public List<StudentDetail> searchStudentByCriteria(StudentSearchCriteria criteria) {
+    List<Student> studentList = repository.searchStudentByCriteria(criteria);
+    List<StudentCourse> studentCourseList = repository.searchStudentsCoursesList();
+    List<CourseStatus> courseStatusList = repository.searchCourseStatusList();
+
+    return converter.convertStudentDetails(studentList, studentCourseList, courseStatusList);
   }
 }

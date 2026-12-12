@@ -9,12 +9,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import raisetech.student.management.domain.StudentDetail;
+import raisetech.student.management.domain.StudentSearchCriteria;
 import raisetech.student.management.service.StudentService;
 
 /**
@@ -85,5 +87,21 @@ public class StudentController {
   @GetMapping("/testException")
   public void testException() throws TestException {
     throw new TestException("This is test exception.");
+  }
+
+  /**
+   * 各種条件に合った受講生詳細情報、コース情報、申し込み状況を検索します。
+   * @param criteria
+   * @return　実行結果
+   */
+  @Operation(
+      summary = "Search students by criteria",
+      description = "Searches for students matching the specified search criteria."
+  )
+
+  @GetMapping("/students/search")
+  public List<StudentDetail> searchStudentByCriteria(
+      @ModelAttribute StudentSearchCriteria criteria) {
+    return service.searchStudentByCriteria(criteria);
   }
 }
